@@ -1,0 +1,10 @@
+# local test / e2e artifacts (docs/images holds the committed screenshots)
+.e2e/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# editors
+.vscode/
+.idea/

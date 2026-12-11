@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-mode="side" data-theme="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Summarize It</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="masthead" id="masthead">
+      <div class="masthead__top">
+        <div class="brand">
+          <span class="brand__mark" aria-hidden="true">§</span>
+          <span class="brand__word">Summarize It</span>
+          <span class="brand__ed" aria-hidden="true">Critical Ed.</span>
+        </div>
+        <div class="masthead__tools">
+          <button class="chip" id="provider-chip" type="button" aria-label="后端设置" title="后端设置">
+            <span class="chip__dot" aria-hidden="true"></span>
+            <span class="chip__label" id="provider-chip-label">读取中</span>
+          </button>
+          <button class="icon-btn" id="open-options" type="button" aria-label="打开设置" title="设置">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path>
+              <circle cx="15" cy="7" r="2.2"></circle>
+              <circle cx="9" cy="17" r="2.2"></circle>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="masthead__id">
+        <h1 class="page-title" id="page-title" data-state="loading">正在读取这一页…</h1>
+        <p class="page-meta" id="page-meta" hidden></p>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="面板视图">
+        <button class="tab" id="tab-summary" type="button" role="tab" aria-selected="true" aria-controls="view-summary" data-view="summary" tabindex="0">摘要<span class="tab__en" aria-hidden="true">Summary</span></button>
+        <button class="tab" id="tab-chat" type="button" role="tab" aria-selected="false" aria-controls="view-chat" data-view="chat" tabindex="-1">对话<span class="tab__en" aria-hidden="true">Dialog</span></button>
+      </nav>
+    </header>
+
+    <div class="notice-bar" id="provider-notice" hidden>
+      <p class="notice-bar__text" id="provider-notice-text"></p>
+      <button class="btn btn--accent btn--sm" id="provider-notice-action" type="button">去设置</button>
+    </div>
+
+    <div class="trust-bar" id="trust-notice" hidden data-risk="low">
+      <span class="trust-bar__mark" aria-hidden="true">!</span>
+      <p class="trust-bar__text" id="trust-notice-text"></p>
+      <button class="text-btn" id="trust-notice-dismiss" type="button">知道了</button>
+    </div>
+
+    <main class="pane" id="pane">
+      <section class="view" id="view-summary" role="tabpanel" aria-labelledby="tab-summary" tabindex="-1">
+        <div class="section-head">
+          <span class="kicker">摘要 · Summary</span>
+          <button class="length-trigger" id="length-trigger" type="button" aria-haspopup="menu"
+                  aria-expanded="false" aria-controls="length-menu" title="摘要长度：标准（默认，点击切换）">
+            <span class="length-trigger__value" id="length-trigger-value">标准</span>
+            <span class="length-trigger__caret" aria-hidden="true">⌄</span>
+          </button>
+          <span class="section-head__rule" aria-hidden="true"></span>
+          <span class="section-head__hint" id="summary-hint"></span>
+        </div>
+
+        <div class="length-menu" id="length-menu" role="menu" aria-label="摘要长度" hidden>
+          <button class="length-menu__item" type="button" role="menuitemradio" aria-checked="false" data-length="brief">
+            <span class="length-menu__name">简短</span>
+            <span class="length-menu__hint">3 行以内，快速判断</span>
+          </button>
+          <button class="length-menu__item" type="button" role="menuitemradio" aria-checked="true" data-length="standard">
+            <span class="length-menu__name">标准<em class="length-menu__badge">默认</em></span>
+            <span class="length-menu__hint">一句话 + 5–7 条要点 + 关键细节</span>
+          </button>
+          <button class="length-menu__item" type="button" role="menuitemradio" aria-checked="false" data-length="detailed">
+            <span class="length-menu__name">详细</span>
+            <span class="length-menu__hint">结构概览 + 细节 + 值得追问</span>
+          </button>
+        </div>
+
+        <div class="state state--loading" id="summary-loading" hidden>
+          <div class="skeleton" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+          <p class="state__note">正在读取这一页…</p>
+        </div>
+
+        <div class="state state--empty" id="summary-empty" hidden>
+          <span class="empty__glyph" aria-hidden="true">※</span>
+          <p class="empty__line">这一页还没有被读过。</p>
+          <p class="empty__sub" id="summary-empty-sub"></p>
+          <button class="btn btn--solid" id="summary-start" type="button">读这一页<span class="btn__glyph" aria-hidden="true">→</span></button>
+        </div>
+
+        <article class="prose" id="summary-output" aria-live="polite" aria-busy="false" hidden></article>
+
+        <div class="state state--error" id="summary-error" hidden>
+          <span class="state__glyph" aria-hidden="true">!</span>
+          <div class="state__body">
+            <p class="state__line" id="summary-error-text"></p>
+            <button class="btn btn--accent" id="summary-retry" type="button">重试</button>
+          </div>
+        </div>
+
+        <div class="actions" id="summary-actions" hidden>
+          <button class="btn btn--stop" id="summary-stop" type="button" hidden>停止<span class="stop-dot" aria-hidden="true"></span></button>
+          <button class="btn" id="summary-regen" type="button">重新生成</button>
+          <button class="btn" id="summary-copy" type="button">复制</button>
+          <span class="actions__stamp" id="summary-stamp"></span>
+        </div>
+      </section>
+
+      <section class="view" id="view-chat" role="tabpanel" aria-labelledby="tab-chat" tabindex="-1" hidden>
+        <div class="section-head">
+          <span class="kicker">对话 · Dialog</span>
+          <span class="section-head__rule" aria-hidden="true"></span>
+          <button class="text-btn" id="chat-clear" type="button" hidden>清空</button>
+        </div>
+
+        <div class="chat-log" id="chat-log"></div>
+
+        <div class="state state--empty" id="chat-empty" hidden>
+          <span class="empty__glyph" aria-hidden="true">※</span>
+          <p class="empty__line">就这一页，问点什么。</p>
+          <p class="empty__sub">从下面的问题开始，或直接在下方输入框里写下你的疑问。</p>
+          <ol class="suggest" id="chat-suggest"></ol>
+        </div>
+
+        <div class="state state--error" id="chat-error" hidden>
+          <span class="state__glyph" aria-hidden="true">!</span>
+          <div class="state__body">
+            <p class="state__line" id="chat-error-text"></p>
+            <button class="btn btn--accent" id="chat-retry" type="button">重试</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="rail" id="rail" aria-label="页面资料与提问">
+      <div class="rail__context" id="rail-context" hidden>
+        <div class="section-head">
+          <span class="kicker">本页 · Page</span>
+          <span class="section-head__rule" aria-hidden="true"></span>
+        </div>
+        <dl class="facts" id="rail-facts"></dl>
+        <div class="outline-wrap" id="outline-wrap" hidden>
+          <p class="mini-label">Outline</p>
+          <ol class="outline" id="outline"></ol>
+        </div>
+      </div>
+
+      <div class="rail__suggest" id="rail-suggest-wrap" hidden>
+        <div class="section-head">
+          <span class="kicker">问本页 · Ask</span>
+          <span class="section-head__rule" aria-hidden="true"></span>
+        </div>
+        <ol class="suggest suggest--rail" id="rail-suggest"></ol>
+      </div>
+
+      <form class="composer" id="composer" autocomplete="off" novalidate>
+        <label class="composer__label" for="chat-input" id="composer-label">提问 · 将切换到对话</label>
+        <div class="composer__field">
+          <textarea class="composer__input" id="chat-input" rows="1" placeholder="就这一页提问…" aria-describedby="composer-hint" disabled></textarea>
+          <div class="composer__bar">
+            <span class="composer__hint" id="composer-hint">Enter 发送 · Shift+Enter 换行</span>
+            <span class="composer__hint composer__hint--esc" aria-hidden="true">Esc 停止</span>
+            <button class="btn btn--send" id="send-btn" type="submit" aria-label="发送问题" disabled>发送<span class="btn__glyph" aria-hidden="true">↗</span></button>
+            <button class="btn btn--stop" id="stop-btn" type="button" aria-label="停止生成" hidden>停止<span class="stop-dot" aria-hidden="true"></span></button>
+          </div>
+        </div>
+        <p class="composer__fine">摘要与回答由模型生成，请自行核对。</p>
+      </form>
+    </aside>
+  </div>
+
+  <p class="sr-only" id="live-status" role="status" aria-live="polite"></p>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="panel.js"></script>
+</body>
+</html>

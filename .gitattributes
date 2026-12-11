@@ -1,0 +1,5 @@
+# Normalize text line endings across platforms; keep images byte-exact.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.woff2 binary

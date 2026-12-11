@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>从 DOM 到摘要：网页正文提取的工程实践 · 墨与纸 Ink &amp; Paper</title>
+  <meta name="description" content="一篇中英混排的工程长文：如何用零依赖的启发式管线从 DOM 中提取正文、剔除噪声，并把块序列交给大模型。">
+  <meta name="author" content="陈默">
+  <meta property="og:title" content="从 DOM 到摘要：网页正文提取的工程实践">
+  <meta property="og:site_name" content="墨与纸 Ink &amp; Paper">
+  <meta property="og:description" content="零依赖正文提取管线的设计取舍、失败案例与性能预算。">
+  <meta property="article:published_time" content="2026-01-12T09:30:00+08:00">
+  <style>
+    :root {
+      --paper: #f6f2ea;
+      --paper-raised: #fffdf7;
+      --ink: #1b1713;
+      --ink-soft: #6b6257;
+      --line: #e2dacc;
+      --accent: #bf3b26;
+      --serif: Georgia, "Iowan Old Style", Cambria, "Songti SC", SimSun, serif;
+      --sans: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      --mono: "Cascadia Code", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.75;
+    }
+    a { color: var(--accent); }
+    .skip-link { position: absolute; left: -9999px; }
+    .skip-link:focus { left: 12px; top: 12px; background: var(--paper-raised); padding: 8px 12px; }
+
+    /* top navigation */
+    .site-header {
+      border-bottom: 1px solid var(--line);
+      background: var(--paper-raised);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .brand { font-family: var(--serif); font-size: 20px; letter-spacing: 0.02em; }
+    .brand em { color: var(--accent); font-style: normal; }
+    .site-nav ul { display: flex; gap: 18px; list-style: none; margin: 0; padding: 0; }
+    .site-nav a { color: var(--ink-soft); text-decoration: none; font-size: 14px; }
+    .site-nav a:hover { color: var(--ink); }
+
+    .cookie-banner {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      width: min(640px, calc(100vw - 40px));
+      background: var(--paper-raised);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 10px 30px rgba(27, 23, 19, 0.16);
+      padding: 14px 18px;
+      font-size: 13px;
+      color: var(--ink-soft);
+      z-index: 40;
+    }
+    .cookie-banner button {
+      margin-left: 8px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .ad-slot {
+      border: 1px dashed var(--line);
+      color: var(--ink-soft);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-align: center;
+      padding: 18px;
+      background: repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(27, 23, 19, 0.02) 10px, rgba(27, 23, 19, 0.02) 20px);
+    }
+    .ad-top, .ad-bottom { max-width: 1180px; margin: 18px auto; }
+    .inline-ad { margin: 22px 0; padding: 12px; }
+
+    .breadcrumb {
+      max-width: 1180px;
+      margin: 18px auto 0;
+      padding: 0 20px;
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+    .breadcrumb a { color: var(--ink-soft); text-decoration: none; }
+
+    .site-main {
+      max-width: 1180px;
+      margin: 18px auto 64px;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 48px;
+      align-items: start;
+    }
+    .post-content {
+      min-width: 0;
+      background: var(--paper-raised);
+      border: 1px solid var(--line);
+      padding: 44px 52px 52px;
+    }
+    .post-content h1 {
+      font-family: var(--serif);
+      font-size: 40px;
+      line-height: 1.22;
+      margin: 0 0 18px;
+      letter-spacing: -0.01em;
+    }
+    .post-content h2 {
+      font-family: var(--serif);
+      font-size: 27px;
+      line-height: 1.3;
+      margin: 44px 0 16px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+    }
+    .post-content h3 {
+      font-family: var(--serif);
+      font-size: 21px;
+      margin: 30px 0 12px;
+    }
+    .post-content p { margin: 0 0 18px; font-size: 17px; }
+    .post-content ul, .post-content ol { margin: 0 0 20px; padding-left: 26px; }
+    .post-content li { margin: 6px 0; font-size: 16.5px; }
+    .post-content blockquote {
+      margin: 26px 0;
+      padding: 14px 22px;
+      border-left: 3px solid var(--accent);
+      background: rgba(191, 59, 38, 0.05);
+      color: var(--ink-soft);
+      font-family: var(--serif);
+      font-size: 18px;
+    }
+    .post-content pre {
+      margin: 22px 0;
+      padding: 18px 20px;
+      background: #1b1713;
+      color: #ede6d8;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .post-content code { font-family: var(--mono); font-size: 0.92em; }
+    .post-content :not(pre) > code {
+      background: rgba(27, 23, 19, 0.06);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .post-content table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 22px 0;
+      font-size: 14.5px;
+    }
+    .post-content th, .post-content td {
+      border: 1px solid var(--line);
+      padding: 9px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .post-content th { background: var(--paper); font-family: var(--sans); }
+    .post-content figure { margin: 30px 0 10px; }
+    .fig-placeholder {
+      height: 150px;
+      border: 1px solid var(--line);
+      background:
+        linear-gradient(120deg, rgba(191, 59, 38, 0.08), transparent 60%),
+        repeating-linear-gradient(0deg, transparent, transparent 24px, rgba(27, 23, 19, 0.04) 24px, rgba(27, 23, 19, 0.04) 25px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-soft);
+      letter-spacing: 0.18em;
+    }
+    .post-content figcaption {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--ink-soft);
+      text-align: center;
+    }
+    .post-meta {
+      color: var(--ink-soft);
+      font-size: 13.5px;
+      margin-bottom: 30px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .post-meta .sep { margin: 0 8px; }
+    .article-nav-notes, .sidebar-callout, .ad-monetization-explainer {
+      margin: 26px 0;
+      padding: 21px 24px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+    }
+    .article-nav-notes h3, .sidebar-callout h3, .ad-monetization-explainer h3 { margin-top: 0; }
+    .share-bar, .related-links {
+      margin-top: 34px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+    .share-bar a, .related-links a { margin-right: 14px; }
+
+    .comments { margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--line); }
+    .comments h3 { font-family: var(--serif); font-size: 22px; }
+    .comments ul { list-style: none; padding: 0; }
+    .comments li { padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+    .comments .meta { color: var(--ink-soft); font-size: 12px; display: block; margin-bottom: 4px; }
+    .comment-form textarea { width: 100%; min-height: 74px; border: 1px solid var(--line); background: var(--paper-raised); padding: 10px; font: inherit; }
+    .comment-form button { margin-top: 8px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); padding: 7px 16px; font: inherit; cursor: pointer; }
+
+    .sidebar { position: sticky; top: 84px; font-size: 14px; }
+    .recommend-sidebar h3 { font-family: var(--serif); font-size: 18px; margin: 0 0 12px; }
+    .recommend-sidebar ul { list-style: none; padding: 0; margin: 0 0 28px; }
+    .recommend-sidebar li { padding: 9px 0; border-bottom: 1px solid var(--line); }
+    .recommend-sidebar a { color: var(--ink); text-decoration: none; }
+    .tag-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tag-cloud a { border: 1px solid var(--line); color: var(--ink-soft); text-decoration: none; padding: 3px 9px; font-size: 12px; }
+    .subscribe-box { margin-top: 28px; padding: 16px; border: 1px solid var(--line); background: var(--paper-raised); }
+    .subscribe-box input { width: 100%; border: 1px solid var(--line); background: var(--paper); padding: 7px; font: inherit; margin: 8px 0; }
+
+    .site-footer {
+      border-top: 1px solid var(--line);
+      background: var(--paper-raised);
+      padding: 36px 20px;
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+    .footer-inner { max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 40px; justify-content: space-between; }
+    .footer-menu ul { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 28px; }
+    .footer-menu a { color: var(--ink-soft); text-decoration: none; display: inline-block; padding: 3px 0; }
+
+    @media (max-width: 900px) {
+      .site-main { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+      .post-content { padding: 28px 22px 36px; }
+      .post-content h1 { font-size: 30px; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+
+  <!-- 顶部导航：应被标签/role 规则剔除 -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">墨与纸 <em>Ink &amp; Paper</em></div>
+      <nav class="site-nav" aria-label="主导航">
+        <ul>
+          <li><a href="#">首页</a></li>
+          <li><a href="#">技术</a></li>
+          <li><a href="#">产品</a></li>
+          <li><a href="#">关于我们</a></li>
+          <li><a href="#">订阅</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 广告位（页面骨架）：候选容器之外，回退时也应被剔除 -->
+  <div class="ad-slot ad-top" data-ad-unit="top-banner">
+    广告位 · 728×90 · 由赞助商提供
+  </div>
+
+  <!-- cookie 横幅：role=dialog + cookie 关键词 -->
+  <div id="cookie-banner" class="cookie-banner" role="dialog" aria-label="Cookie 同意">
+    我们使用 Cookie 来改善阅读体验并统计访问量。
+    <button type="button">接受</button>
+    <button type="button">仅必要</button>
+  </div>
+
+  <!-- 面包屑：nav 标签 + breadcrumb 关键词 -->
+  <nav class="breadcrumb" aria-label="面包屑">
+    <a href="#">首页</a> › <a href="#">技术</a> › <a href="#">正文提取</a> › 从 DOM 到摘要
+  </nav>
+
+  <main id="main" class="site-main content">
+    <article id="post" class="post-content">
+      <h1>从 DOM 到摘要：网页正文提取的工程实践</h1>
+
+      <div class="post-meta">
+        <span class="author" rel="author">文 / 陈默</span>
+        <span class="sep">·</span>
+        <time datetime="2026-01-12T09:30:00+08:00">2026-01-12</time>
+        <span class="sep">·</span>
+        <span>预计 18 分钟阅读</span>
+        <span class="sep">·</span>
+        <span>编辑部</span>
+      </div>
+
+      <p>摘要功能的第一步，不是调用模型，而是决定把什么送进模型。浏览器里的一页 HTML，平均有六成以上的字符属于导航、推荐、评论与广告；真正对读者有价值的正文，常常只占页面文本的三分之一。</p>
+
+      <p>在 Summarize It 里，我们没有引入任何第三方正文提取库，而是手写了一条启发式管线：先筛候选容器，再打分，最后按块收集。这篇文章记录它的设计取舍、踩过的坑，以及一条必须守住的性能预算。</p>
+
+      <p>如果你也在做类似的浏览器扩展，希望这些经验能帮你少删几段正文，也少给模型喂几段 cookie 提示。下面出现的代码都来自真实实现，为了便于阅读做了简化。</p>
+
+      <h2 id="why">一、为什么自研：三个约束</h2>
+
+      <p>市面上的正文提取方案大致分两类：一类是成熟的阅读模式实现，另一类是基于 DOM 密度的一次性脚本。前者的效果稳定，但体积和依赖往往超出扩展的承受范围；后者足够轻，却容易在中文站点与 SPA 上翻车。我们最后选择了第三条路：自己写一个小而薄的提取器。</p>
+
+      <ul>
+        <li>体积约束：扩展要求零构建、零依赖，content script 压缩后必须控制在 30 KB 以内，否则每次页面注入都要付出可感知的解析成本。</li>
+        <li>可控性：通用库对嵌套侧栏、评论列表和响应式布局的处理常常不一致；一旦提取失败，我们很难在用户机器上复现并定位。</li>
+        <li>性能预算：一页十万节点的电商详情页里，任何一次全量 getComputedStyle 都可能让主线程卡住，随后用户就会觉得“这个扩展很卡”。</li>
+      </ul>
+
+      <p>三个约束叠加起来，结论很清楚：算法可以朴素，但必须可解释、可降级、可测量。自研并不等于重新发明轮子，而是只保留轮子上真正承重的那几根辐条。</p>
+
+      <h2 id="scoring">二、候选容器与打分</h2>
+
+      <p>提取的第一步不是“删噪声”，而是“找正文”。我们的做法是先列出一小撮候选容器：article、main、[role=main]、[itemprop=articleBody]，以及 post-content、entry-content、markdown-body 这类常见类名。候选越少，后面需要打分和遍历的子树就越少。</p>
+
+      <p>每个候选都会被送进同一个打分函数。文本越长、标点越密、逗号越多的容器越像正文；链接密度越高、表单与按钮越密集、图片占比越大的容器越像页面骨架。这些信号都很粗糙，但组合起来意外地稳定。</p>
+
+      <ul>
+        <li>加分项：块级文本总长度、句子标点数量、逗号与顿号数量、块元素个数。</li>
+        <li>减分项：链接文字占比、表单与按钮密度、媒体元素占比。</li>
+        <li>权重：链接密度乘以 0.9 后直接作用于总分，表单与媒体则先各自封顶，避免整页导航被一票否决。</li>
+      </ul>
+
+      <h3 id="link-density">2.1 链接密度为什么这么重要</h3>
+
+      <p>链接密度是最廉价的“噪声探测器”。导航、推荐位、评论列表底部的签名几乎都由链接组成；而正文段落里的链接通常只占很小一部分。我们统计候选容器内所有 a 标签的文本长度，再除以容器文本总长度，得到的比值越高，扣分越狠。</p>
+
+      <blockquote>如果删掉一个重要链接，读者只会觉得不方便；如果删掉一整个段落，摘要就会开始胡说。权重必须向正文倾斜。</blockquote>
+
+      <p>实际调试时，链接密度的阈值比公式本身更难调。阈值太低，侧栏的推荐语会被保留；阈值太高，技术文章里链接密集的“参考资源”小节又会被误删。我们的折中是 0.5：超过一半的文字是链接时，才把它当作导航处理。</p>
+
+      <h2 id="noise">三、剔除噪声：条件比关键词更重要</h2>
+
+      <p>关键词黑名单是很多提取脚本的第一反应：class 里有 sidebar 就删，有 comment 就删，有 ad 就删。这个做法在真实页面上会制造大量“冤案”——比如一篇讨论页面导航的文章，正文里恰好有一个 class 叫 article-nav-notes 的小节。</p>
+
+      <section class="article-nav-notes">
+        <h3>附记：导航结构本身也可能是正文</h3>
+        <p>很多开发者会把“导航”当成纯粹的界面元素，但在信息架构类文章里，导航本身就是被讨论的对象。如果提取器看到 class 里有 nav 就整段删除，那么这一节内容会凭空消失，模型也就无法回答“作者对导航结构有什么建议”。我们的规则是：只有当容器同时满足链接密度过高、或者文本占整页比例极低时，才认定它是噪声；若它包含至少一百六十个字符、且链接密度低于 0.35，则无论 class 叫什么名字，都视为正文保留。这个判断顺序很重要：先看行为，再看名字。</p>
+      </section>
+
+      <p>行为包括链接密度、文本占比、是否被 aria-hidden 隐藏；名字只是最后一步的补充证据。换句话说，class 只是一条线索，不能单独定罪。</p>
+
+      <div class="ad-monetization-explainer">
+        <h3>关于赞助内容的一点说明</h3>
+        <p>广告模块同样是容易被误杀的典型。一个 class 叫 ad-monetization-explainer 的段落，内容可能是在解释广告是怎样被注入页面的，而不是广告本身。我们的提取器会计算容器内链接文字的比例：广告模块的链接密度通常接近一，而正文段落的链接密度通常在 0.2 以下。只要文本足够长且链接不多，即使 class 里带着 ad，也照样保留。反过来，一个只有“广告 · 赞助商内容”几个字、外加三个链接的容器，就会被毫不犹豫地剔除。</p>
+      </div>
+
+      <div class="inline-ad ad-slot" data-ad-unit="in-article">
+        <span>广告 · 赞助商内容</span>
+        <a href="#">立即了解</a>
+      </div>
+
+      <p>条件剔除的代价是要多做几次文本统计。好在这些统计只在命中关键词的少数容器上执行，而且共享同一个 memo 缓存，性能开销可以忽略。</p>
+
+      <div class="sidebar-callout">
+        <h3>旁注：侧栏不总是噪声</h3>
+        <p>在杂志式排版里，侧栏有时承载着重要的补充材料：术语解释、数据来源、延伸阅读。我们的启发式不会因为容器 class 含 sidebar 就把它整块删除，而是要求它同时满足“文本占比极低”或“链接密度极高”。换句话说，侧栏里的大段说明文字会被保留，侧栏里的推荐链接才会被剔除。这个区分对中文长文尤其重要，因为作者经常把关键背景信息放在旁注里。</p>
+      </div>
+
+      <p>顺着这个思路，我们最终把噪声分成了三层：按标签与 role 的硬噪声、按可达性与隐藏状态的硬噪声、按 class/id 关键词加行为特征的条件噪声。三层各自独立，任何一层出错都不会直接把整页清空。</p>
+
+      <h2 id="blocks">四、块的收集、编号与引用</h2>
+
+      <p>找到主容器之后，提取器还要把 DOM 拆成模型能读懂的“块”。块是一组语义明确的元素：标题、段落、列表项、引用、代码、表格单元、定义项、图注。块的顺序必须与文档顺序一致，编号从 b0 开始，供模型在摘要里用 [[b3]] 这样的标记引用。</p>
+
+      <h3 id="order">4.1 收集顺序</h3>
+
+      <p>我们用一个显式的深度优先栈遍历主容器，而不是依赖递归。这样做有两个好处：可以随时中止，也可以精确控制“遇到已收集块时跳过其子块”的逻辑。</p>
+
+      <ol>
+        <li>遇到硬噪声容器，直接跳过整棵子树。</li>
+        <li>遇到列表项、引用、表格单元这类可嵌套的块，先记录它自身的行内文本，再继续深入子节点。</li>
+        <li>遇到段落、标题、代码块、图注，直接记录文本，不再深入。</li>
+        <li>同一段规范化文本在页面出现三次以上时，视为模板噪声丢弃；标题永远保留。</li>
+      </ol>
+
+      <h3 id="collector">4.2 一个最小的收集器</h3>
+
+      <pre><code>function collectBlocks(root, isNoise) {
+  const blocks = [];
+  const stack = [root];
+  const seen = new Map();
+
+  while (stack.length) {
+    const node = stack.pop();
+    if (node !== root &amp;&amp; isNoise(node)) continue;
+
+    const tag = node.tagName.toLowerCase();
+    if (BLOCK_TAGS.has(tag)) {
+      const text = squash(node.textContent);
+      if (text &amp;&amp; text.length &gt;= 12) {
+        const key = text.toLowerCase();
+        seen.set(key, (seen.get(key) || 0) + 1);
+        blocks.push({ tag, text, key });
+      }
+    }
+
+    const children = node.children;
+    for (let i = children.length - 1; i &gt;= 0; i -= 1) {
+      stack.push(children[i]);
+    }
+  }
+  return blocks;
+}</code></pre>
+
+      <p>上面这段代码省略了打分与噪声判断，但保留了最关键的两个细节：用 key 做跨块去重，以及用累计字符数做硬上限。一个页面最多送 120000 个字符给模型，超过这个数字的正文会被标记为 truncated。</p>
+
+      <h3 id="compare">4.3 启发式对照表</h3>
+
+      <p>为了直观比较不同信号的作用，我们把几种常见容器的测试结果整理成了下表。表格里的数字来自同一篇三千字的中文长文，链接密度与正文得分均为归一化后的相对值。</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>容器特征</th>
+            <th>链接密度</th>
+            <th>判定结果</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>article.post-content</td>
+            <td>0.08</td>
+            <td>正文，保留全部块</td>
+          </tr>
+          <tr>
+            <td>div.sidebar</td>
+            <td>0.91</td>
+            <td>噪声，整块剔除</td>
+          </tr>
+          <tr>
+            <td>div.article-nav-notes</td>
+            <td>0.06</td>
+            <td>正文，条件剔除未命中</td>
+          </tr>
+          <tr>
+            <td>div.ad-slot</td>
+            <td>0.98</td>
+            <td>噪声，整块剔除</td>
+          </tr>
+          <tr>
+            <td>section.comments</td>
+            <td>0.22</td>
+            <td>默认不进入正文块序列</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>从表里能看出一个规律：链接密度在 0.3 以下时，容器大概率是正文；超过 0.8 时，几乎可以确定是导航或广告。中间地带最麻烦，我们暂时用文本占比作为第二道保险。</p>
+
+      <h2 id="performance">五、性能预算与边界</h2>
+
+      <p>提取器运行在每一个页面的 document_idle 之后，单次调用必须控制在 200 毫秒以内，否则用户点开摘要时会明显感到卡顿。为了守住这个预算，我们做了几件事：</p>
+
+      <ul>
+        <li>候选容器最多 30 个，只有文本长度超过 150 的候选才会进入打分。</li>
+        <li>候选打分共用一个 16 万节点的遍历预算，超出预算就停止统计，宁可少算不可卡顿。</li>
+        <li>getComputedStyle 只对排名前八的候选调用，而且只读取 display 与 visibility。</li>
+        <li>所有查询都用 try/catch 包裹，遇到异常选择器或跨域 iframe 直接降级。</li>
+      </ul>
+
+      <p>即便如此，提取器仍然有明确的边界。它读不到 iframe 内部的正文，读不到 canvas 渲染的文字，也读不到尚未展开的懒加载评论。对于 Shadow DOM，我们只处理开放式宿主，封闭式宿主里的内容一律忽略；这既是限制，也是安全边界。</p>
+
+      <h3 id="limits">5.1 一个尚未解决的取舍</h3>
+
+      <p>当页面正文不足 500 字符时，提取器会回退到整个 body，并标记 fallback 为 true。这个策略让短页面也能被总结，代价是回退时可能混入少量页面骨架文字。我们试过用更激进的打分来避免回退，但收益不稳定，最终选择保留这个简单而可预测的降级路径。</p>
+
+      <figure>
+        <div class="fig-placeholder">DOM → CANDIDATES → SCORE → BLOCKS</div>
+        <figcaption>图 1：从 DOM 到 PageSnapshot 的处理管线。候选打分与条件剔除共同决定最终送给模型的块序列。</figcaption>
+      </figure>
+
+      <p>提取器从来不追求“完美复刻阅读模式”。它追求的是一种可解释的平衡：宁可保留一段不那么重要的旁注，也不要删掉一句关键结论。只要这个原则还在，启发式就始终有改进的余地。</p>
+
+      <p>感谢读到这里的你。如果你发现某个站点被我们的规则误伤，欢迎带上 URL 和截图反馈——每一条真实案例，最后都会变成一两个新的边界条件。By the way, the whole pipeline is under 400 lines of plain JavaScript, which is a small price to pay for a much better prompt.</p>
+
+      <!-- 隐藏的统计脚本痕迹：inline style 隐藏，应被剔除 -->
+      <div style="display:none">本站统计 ID：ink-paper-2026</div>
+
+      <!-- 分享与相关阅读：链接密度高，条件剔除应命中 -->
+      <div class="share-bar" aria-label="分享">
+        分享到：
+        <a href="#">微博</a>
+        <a href="#">微信</a>
+        <a href="#">X</a>
+        <a href="#">豆瓣</a>
+      </div>
+
+      <div class="related-links">
+        相关阅读：
+        <a href="#">如何设计一个可解释的摘要提示词</a>
+        <a href="#">SPA 页面内容提取的五个陷阱</a>
+        <a href="#">从 Readability 源码里学到的三件事</a>
+      </div>
+
+      <p class="post-end">（全文完）</p>
+    </article>
+
+    <!-- 评论区：在 main 内、article 外，用于验证主容器下钻不会把评论带进正文 -->
+    <section id="comments" class="comments">
+      <h3>读者评论（6）</h3>
+      <ul>
+        <li><span class="meta">林间 · 2 小时前</span>条件剔除这一段很实用，我们之前就是只认 class，结果把“导航设计”那一节删掉了。</li>
+        <li><span class="meta">Kai · 3 小时前</span>Performance budget 那段说到点子上了，content script 真的不能做全量计算。</li>
+        <li><span class="meta">匿名 · 5 小时前</span>请问表格单元格是怎么处理的？会不会把同一段文字重复算两次？</li>
+        <li><span class="meta">陈默（作者） · 4 小时前</span>会先去重再编号，嵌套块只保留最内层的文本，所以不会重复。</li>
+        <li><span class="meta">Mia · 昨天</span>The fallback path to body is a pragmatic choice. Short pages are rare enough.</li>
+        <li><span class="meta">老周 · 昨天</span>期待下一篇讲讲怎么处理中文标点和引用的定位。</li>
+      </ul>
+      <form class="comment-form" action="#" method="post">
+        <textarea placeholder="写下你的评论…" aria-label="评论内容"></textarea>
+        <button type="submit">发表评论</button>
+      </form>
+      <div class="subscribe-box newsletter-subscribe">
+        <strong>订阅周刊</strong>
+        <p>每周一封，只聊内容技术。订阅即表示同意隐私政策。</p>
+        <form action="#" method="post">
+          <input type="email" placeholder="you@example.com" aria-label="邮箱">
+          <button type="submit">订阅</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- 侧栏：aside 标签 + sidebar 关键词 -->
+  <aside class="sidebar recommend-sidebar" aria-label="推荐阅读">
+    <h3>推荐阅读</h3>
+    <ul>
+      <li><a href="#">把网页变成可对话的知识库</a></li>
+      <li><a href="#">本地模型接入的三种姿势</a></li>
+      <li><a href="#">用 Ollama 跑 Unsloth 微调模型</a></li>
+      <li><a href="#">Markdown 渲染里的安全边界</a></li>
+    </ul>
+    <h3>热门标签</h3>
+    <div class="tag-cloud">
+      <a href="#">正文提取</a>
+      <a href="#">启发式</a>
+      <a href="#">DOM</a>
+      <a href="#">摘要</a>
+      <a href="#">浏览器扩展</a>
+      <a href="#">中文排版</a>
+    </div>
+  </aside>
+
+  <div class="ad-slot ad-bottom" data-ad-unit="bottom-banner">
+    广告位 · 970×250 · 与本站内容无关
+  </div>
+
+  <!-- 页脚：footer 标签 + footer/menu 关键词 -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <div class="brand">墨与纸 <em>Ink &amp; Paper</em></div>
+        <p>一个关于内容、阅读与工具的小站。<br>© 2026 Ink &amp; Paper Studio. 保留所有权利。</p>
+      </div>
+      <div class="footer-menu">
+        <ul>
+          <li><a href="#">关于我们</a></li>
+          <li><a href="#">写作规范</a></li>
+          <li><a href="#">隐私政策</a></li>
+          <li><a href="#">服务条款</a></li>
+          <li><a href="#">RSS 订阅</a></li>
+          <li><a href="#">联系编辑部</a></li>
+        </ul>
+      </div>
+      <div>
+        <p>本站由静态页面手工维护，不加载任何第三方脚本。</p>
+        <p>最后更新：2026-01-12</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

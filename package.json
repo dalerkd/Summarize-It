@@ -1,0 +1,16 @@
+{
+  "name": "summarize-it",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Summarize It — Chrome extension that summarizes the current page and chats with it. DeepSeek + local Unsloth/Ollama.",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/all.mjs",
+    "check": "node scripts/check-syntax.mjs",
+    "icons": "node scripts/gen-icons.mjs",
+    "fixture": "node scripts/serve-fixture.mjs",
+    "local": "node scripts/check-local.mjs",
+    "e2e": "node tests/e2e.mjs",
+    "verify": "node scripts/check-syntax.mjs && node tests/all.mjs"
+  }
+}

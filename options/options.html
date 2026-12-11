@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>设置 · Summarize It</title>
+  <meta name="description" content="Summarize It 设置：DeepSeek 云端、本地模型、摘要与界面偏好。">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到设置内容</a>
+
+  <div class="shell">
+    <aside class="rail" aria-label="设置导航">
+      <div class="rail__brand">
+        <span class="rail__seal" aria-hidden="true">SI</span>
+        <div class="rail__brand-text">
+          <p class="rail__title">Summarize It</p>
+          <p class="rail__sub mono">Ink &amp; Paper Edition</p>
+        </div>
+      </div>
+
+      <div class="rail__rule" aria-hidden="true"></div>
+      <p class="rail__kicker mono">Settings Index · 设置目录</p>
+
+      <nav class="rail__nav" aria-label="设置分区">
+        <a class="navlink" href="#backend" data-nav="backend">
+          <span class="navlink__num mono">01</span>
+          <span class="navlink__txt">后端选择</span>
+          <span class="navlink__en mono">Backend</span>
+        </a>
+        <a class="navlink" href="#deepseek" data-nav="deepseek">
+          <span class="navlink__num mono">02</span>
+          <span class="navlink__txt">DeepSeek 云端</span>
+          <span class="navlink__en mono">Cloud</span>
+        </a>
+        <a class="navlink" href="#local" data-nav="local">
+          <span class="navlink__num mono">03</span>
+          <span class="navlink__txt">本地模型</span>
+          <span class="navlink__en mono">Local</span>
+        </a>
+        <a class="navlink" href="#summary" data-nav="summary">
+          <span class="navlink__num mono">04</span>
+          <span class="navlink__txt">摘要偏好</span>
+          <span class="navlink__en mono">Summary</span>
+        </a>
+        <a class="navlink" href="#chat" data-nav="chat">
+          <span class="navlink__num mono">05</span>
+          <span class="navlink__txt">对话偏好</span>
+          <span class="navlink__en mono">Chat</span>
+        </a>
+        <a class="navlink" href="#ui" data-nav="ui">
+          <span class="navlink__num mono">06</span>
+          <span class="navlink__txt">界面</span>
+          <span class="navlink__en mono">Interface</span>
+        </a>
+        <a class="navlink" href="#about" data-nav="about">
+          <span class="navlink__num mono">07</span>
+          <span class="navlink__txt">使用与重置</span>
+          <span class="navlink__en mono">Colophon</span>
+        </a>
+      </nav>
+
+      <div class="rail__foot">
+        <div class="rail__rule" aria-hidden="true"></div>
+        <p class="rail__version mono">VERSION <span class="js-version">1.0.0</span></p>
+        <p class="rail__note">配置保存于本机<br><span class="mono">chrome.storage.local</span></p>
+      </div>
+    </aside>
+
+    <main id="main" class="sheet">
+      <header class="masthead">
+        <p class="masthead__overline mono">SUMMARIZE IT — SETTINGS SHEET</p>
+        <h1 class="masthead__title">设置</h1>
+        <p class="masthead__lede">云端推理，或完全在本地运行。所有偏好写入这台机器的
+          <code class="mono">chrome.storage.local</code>，不会经过任何第三方服务器。</p>
+
+        <div class="masthead__meta">
+          <p class="meta"><span class="meta__k mono">BACKEND</span><span class="meta__v" id="meta-provider">DeepSeek 云端</span></p>
+          <p class="meta"><span class="meta__k mono">STATE</span><span class="meta__v" id="meta-save" data-state="saved">已保存</span></p>
+          <p class="meta"><span class="meta__k mono">STORAGE</span><span class="meta__v mono">si_settings · v1</span></p>
+        </div>
+
+        <div class="boot" id="boot" role="status" aria-live="polite">
+          <span class="boot__dot" aria-hidden="true"></span>
+          <span class="boot__text" id="boot-text">正在读取设置…</span>
+          <button type="button" class="btn btn--small btn--ghost boot__retry" id="boot-retry" hidden>重试</button>
+        </div>
+      </header>
+
+      <form id="settings-form" novalidate autocomplete="off">
+        <!-- ============================= 01 BACKEND ============================= -->
+        <section class="sec" id="backend" aria-labelledby="backend-title" style="--i:0">
+          <header class="sec__head">
+            <p class="sec__kicker mono">
+              <span class="sec__num">01</span><span class="sec__kicker-txt">BACKEND / 后端</span><span class="sec__line" aria-hidden="true"></span>
+            </p>
+            <h2 class="sec__title" id="backend-title">选择推理后端</h2>
+            <p class="sec__lede">同一时间只使用一个后端。切换后立即作用于面板，无需重新加载扩展。</p>
+          </header>
+
+          <div class="providers" role="group" aria-labelledby="backend-title">
+            <div class="pcard" data-provider-card="deepseek">
+              <label class="pcard__pick" for="provider-deepseek">
+                <input class="sr-only" type="radio" name="activeProvider" id="provider-deepseek" value="deepseek" data-path="activeProvider">
+                <span class="pcard__mark" aria-hidden="true"></span>
+                <span class="pcard__eyebrow mono">CLOUD · DEEPSEEK API</span>
+                <span class="pcard__name">DeepSeek 云端<span class="pcard__tag">当前</span></span>
+                <span class="pcard__hint">官方 API，按 token 计费。响应快，适合长文摘要与通用对话。</span>
+                <span class="pcard__meta mono" data-card-meta="deepseek">api.deepseek.com · deepseek-chat</span>
+              </label>
+              <div class="pcard__foot">
+                <button type="button" class="btn btn--small btn--ghost" data-test-btn="deepseek">测试连接</button>
+                <span class="pcard__status mono" data-card-status="deepseek" data-state="idle">待测试</span>
+              </div>
+            </div>
+
+            <div class="pcard" data-provider-card="local">
+              <label class="pcard__pick" for="provider-local">
+                <input class="sr-only" type="radio" name="activeProvider" id="provider-local" value="local" data-path="activeProvider">
+                <span class="pcard__mark" aria-hidden="true"></span>
+                <span class="pcard__eyebrow mono">LOCAL · OLLAMA / OPENAI COMPATIBLE</span>
+                <span class="pcard__name">本地模型<span class="pcard__tag">当前</span></span>
+                <span class="pcard__hint">Ollama 原生接口，或 vLLM / llama.cpp / LM Studio 的 OpenAI 兼容端点。数据不出本机。</span>
+                <span class="pcard__meta mono" data-card-meta="local">127.0.0.1:11434 · 自动探测</span>
+              </label>
+              <div class="pcard__foot">
+                <button type="button" class="btn btn--small btn--ghost" data-test-btn="local">测试连接</button>
+                <span class="pcard__status mono" data-card-status="local" data-state="idle">待探测</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================= 02 DEEPSEEK ============================= -->
+        <section class="sec" id="deepseek" aria-labelledby="deepseek-title" style="--i:1">
+          <header class="sec__head">
+            <p class="sec__kicker mono">
+              <span class="sec__num">02</span><span class="sec__kicker-txt">CLOUD ENDPOINT / 云端</span><span class="sec__line" aria-hidden="true"></span>
+            </p>
+            <h2 class="sec__title" id="deepseek-title">DeepSeek 云端</h2>
+            <span class="sec__badge mono" data-active-badge="deepseek">正在使用</span>
+            <p class="sec__lede">密钥仅保存在本机，只会发送到你填写的 Base URL。DeepSeek 官方地址为
+              <code class="mono">https://api.deepseek.com</code>。</p>
+          </header>
+
+          <div class="fields">
+            <div class="field">
+              <label class="field__label" for="ds-key">API 密钥<span class="field__en mono">DEEPSEEK API KEY</span></label>
+              <div class="field__control">
+                <div class="input-group">
+                  <input class="input input--mono" id="ds-key" type="password" data-path="deepseek.apiKey"
+                         placeholder="sk-…" autocomplete="off" spellcheck="false"
+                         aria-describedby="ds-key-hint">
+                  <button type="button" class="btn btn--icon" id="ds-key-toggle"
+                          aria-label="显示 API 密钥" aria-pressed="false" title="显示 / 隐藏密钥">
+                    <svg class="icon icon--eye" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M1.5 10S4.8 4.5 10 4.5 18.5 10 18.5 10 15.2 15.5 10 15.5 1.5 10 1.5 10Z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+                    <svg class="icon icon--eye-off" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 3l14 14M8.2 5C8.8 4.7 9.4 4.5 10 4.5c5.2 0 8.5 5.5 8.5 5.5a16 16 0 0 1-2.4 3M5.2 5.9A16.7 16.7 0 0 0 1.5 10S4.8 15.5 10 15.5c1.4 0 2.6-.4 3.7-1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                  </button>
+                </div>
+                <p class="field__hint" id="ds-key-hint">仅存于本机 <code class="mono">chrome.storage.local</code>，只会发送给上方配置的 Base URL。不会上传到其他任何地方。可在
+                  <span class="mono">platform.deepseek.com</span> 创建。</p>
+                <p class="field__error" id="err-deepseek-apiKey" role="alert" hidden></p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="ds-base">Base URL<span class="field__en mono">ENDPOINT</span></label>
+              <div class="field__control">
+                <input class="input input--mono" id="ds-base" type="text" data-path="deepseek.baseUrl"
+                       placeholder="https://api.deepseek.com" spellcheck="false" autocomplete="off"
+                       aria-describedby="ds-base-hint">
+                <p class="field__hint" id="ds-base-hint">可带或不带 <code class="mono">/v1</code>。使用官方地址时保持默认即可。</p>
+                <p class="field__error" id="err-deepseek-baseUrl" role="alert" hidden></p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="ds-model">模型<span class="field__en mono">MODEL</span></label>
+              <div class="field__control">
+                <div class="row">
+                  <div class="select-wrap">
+                    <select class="input input--select" id="ds-model" aria-describedby="ds-model-hint">
+                      <option value="deepseek-chat">deepseek-chat — 通用对话</option>
+                      <option value="deepseek-reasoner">deepseek-reasoner — 推理增强</option>
+                      <option value="__custom__">自定义模型…</option>
+                    </select>
+                  </div>
+                  <input class="input input--mono" id="ds-model-custom" type="text" placeholder="输入模型 ID"
+                         aria-label="自定义 DeepSeek 模型 ID" spellcheck="false" autocomplete="off" hidden>
+                  <button type="button" class="btn btn--small btn--ghost" id="ds-model-refresh"
+                          title="从 DeepSeek API 获取可用模型列表">刷新列表</button>
+                </div>
+                <p class="field__hint" id="ds-model-hint">摘要与对话都使用该模型。<code class="mono">deepseek-reasoner</code> 更慢、更贵，但推理更强。</p>
+                <p class="field__note" id="ds-model-note" hidden></p>
+                <p class="field__error" id="err-deepseek-model" role="alert" hidden></p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="ds-temp">温度<span class="field__en mono">TEMPERATURE</span></label>
+              <div class="field__control">
+                <div class="range-row">
+                  <input type="range" class="range" id="ds-temp" min="0" max="2" step="0.1"
+                         value="0.3" data-path="deepseek.temperature" aria-describedby="ds-temp-hint">
+                  <output class="range__out mono" id="ds-temp-out" for="ds-temp">0.3</output>
+                </div>
+                <p class="field__hint" id="ds-temp-hint">越低越稳定严谨，越高越发散。摘要建议 0.2–0.4。范围 0–2。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="testbox">
+            <div class="testbox__head">
+              <div>
+                <p class="testbox__kicker mono">CONNECTION TEST</p>
+                <p class="testbox__desc">使用当前填写的值（无需先保存）发起真实请求：先 <span class="mono">GET {Base URL}/v1/models</span> 验证 Key，
+                  若模型端点返回 404，则回退到一次 1 token 的最小对话请求。</p>
+              </div>
+              <button type="button" class="btn btn--primary btn--small" id="ds-test" data-test-btn="deepseek">测试连接</button>
+            </div>
+            <div class="conn" id="ds-result" data-result="deepseek" role="status" aria-live="polite" hidden></div>
+          </div>
+        </section>
+
+        <!-- ============================= 03 LOCAL ============================= -->
+        <section class="sec" id="local" aria-labelledby="local-title" style="--i:2">
+          <header class="sec__head">
+            <p class="sec__kicker mono">
+              <span class="sec__num">03</span><span class="sec__kicker-txt">LOCAL ENDPOINT / 本地</span><span class="sec__line" aria-hidden="true"></span>
+            </p>
+            <h2 class="sec__title" id="local-title">本地模型</h2>
+            <span class="sec__badge mono" data-active-badge="local">正在使用</span>
+            <p class="sec__lede">连接本机的 Ollama，或任何 OpenAI 兼容服务（vLLM / llama.cpp / LM Studio）。
+              内容不会离开这台机器。</p>
+          </header>
+
+          <div class="fields">
+            <div class="field">
+              <label class="field__label" for="local-base">Base URL<span class="field__en mono">LOCAL ENDPOINT</span></label>
+              <div class="field__control">
+                <input class="input input--mono" id="local-base" type="text" data-path="local.baseUrl"
+                       placeholder="http://127.0.0.1:11434" spellcheck="false" autocomplete="off"
+                       aria-describedby="local-base-hint">
+                <p class="field__hint" id="local-base-hint">Ollama 默认 <code class="mono">http://127.0.0.1:11434</code>；Unsloth Studio 为
+                  <code class="mono">http://127.0.0.1:8888</code>；vLLM 常为 <code class="mono">http://127.0.0.1:8000</code>；
+                  llama.cpp server 常为 <code class="mono">http://127.0.0.1:8080</code>。
+                  这里的地址没有服务在跑时，扩展会自动依次探测 <code class="mono">11434 / 8888 / 1234 / 8000 / 8080</code>，无需手动配置。</p>
+                <p class="field__error" id="err-local-baseUrl" role="alert" hidden></p>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field__label" id="local-mode-label">接口模式<span class="field__en mono">API MODE</span></span>
+              <div class="field__control">
+                <div class="segmented" role="radiogroup" aria-labelledby="local-mode-label" aria-describedby="local-mode-hint">
+                  <label class="segment">
+                    <input class="sr-only" type="radio" name="local.mode" value="auto" data-path="local.mode">
+                    <span class="segment__text">自动探测</span><span class="segment__hint mono">AUTO</span>
+                  </label>
+                  <label class="segment">
+                    <input class="sr-only" type="radio" name="local.mode" value="ollama" data-path="local.mode">
+                    <span class="segment__text">Ollama 原生</span><span class="segment__hint mono">OLLAMA</span>
+                  </label>
+                  <label class="segment">
+                    <input class="sr-only" type="radio" name="local.mode" value="openai" data-path="local.mode">
+                    <span class="segment__text">OpenAI 兼容</span><span class="segment__hint mono">OPENAI</span>
+                  </label>
+                </div>
+                <p class="field__hint" id="local-mode-hint">「自动探测」会先尝试 <code class="mono">/api/tags</code>，再尝试
+                  <code class="mono">/v1/models</code>；也可以手动指定接口类型。</p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="local-model">模型<span class="field__en mono">MODEL</span></label>
+              <div class="field__control">
+                <div class="row">
+                  <div class="select-wrap">
+                    <select class="input input--select" id="local-model" aria-describedby="local-model-hint">
+                      <option value="">点击「探测模型」获取</option>
+                      <option value="__custom__">自定义模型…</option>
+                    </select>
+                  </div>
+                  <input class="input input--mono" id="local-model-custom" type="text" placeholder="输入模型 ID"
+                         aria-label="自定义本地模型 ID" spellcheck="false" autocomplete="off" hidden>
+                  <button type="button" class="btn btn--small btn--ghost" id="local-model-refresh"
+                          title="自动探测本地模型列表">探测模型</button>
+                </div>
+                <p class="field__hint" id="local-model-hint">留空表示交给面板自动选择；也可以手动填写模型 ID（如 <code class="mono">qwen2.5:7b</code>）。</p>
+                <p class="field__note" id="local-model-note" hidden></p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="local-key">API 密钥<span class="field__en mono">OPTIONAL</span></label>
+              <div class="field__control">
+                <div class="input-group">
+                  <input class="input input--mono" id="local-key" type="password" data-path="local.apiKey"
+                         placeholder="可选 — 服务端未开启鉴权时留空" autocomplete="off" spellcheck="false"
+                         aria-describedby="local-key-hint">
+                  <button type="button" class="btn btn--icon" id="local-key-toggle"
+                          aria-label="显示本地 API 密钥" aria-pressed="false" title="显示 / 隐藏密钥">
+                    <svg class="icon icon--eye" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M1.5 10S4.8 4.5 10 4.5 18.5 10 18.5 10 15.2 15.5 10 15.5 1.5 10 1.5 10Z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+                    <svg class="icon icon--eye-off" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 3l14 14M8.2 5C8.8 4.7 9.4 4.5 10 4.5c5.2 0 8.5 5.5 8.5 5.5a16 16 0 0 1-2.4 3M5.2 5.9A16.7 16.7 0 0 0 1.5 10S4.8 15.5 10 15.5c1.4 0 2.6-.4 3.7-1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                  </button>
+                </div>
+                <p class="field__hint" id="local-key-hint">本地服务开启鉴权时填写——例如 <strong>Unsloth Studio</strong> 的 <code class="mono">sk-unsloth-…</code>、
+                  vLLM 的 <code class="mono">--api-key</code>。填在这里的 Key 同样只存于本机，只会发给上面这个地址。</p>
+                <p class="field__error" id="err-local-apiKey" role="alert" hidden></p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="local-temp">温度<span class="field__en mono">TEMPERATURE</span></label>
+              <div class="field__control">
+                <div class="range-row">
+                  <input type="range" class="range" id="local-temp" min="0" max="2" step="0.1"
+                         value="0.3" data-path="local.temperature" aria-describedby="local-temp-hint">
+                  <output class="range__out mono" id="local-temp-out" for="local-temp">0.3</output>
+                </div>
+                <p class="field__hint" id="local-temp-hint">本地小模型建议 0.2–0.6；过高容易产生重复或跑题。范围 0–2。</p>
+              </div>
+            </div>
+          </div>
+
+          <aside class="callout" id="cors" aria-labelledby="cors-title">
+            <p class="callout__kicker mono">CORS / 跨域设置</p>
+            <h3 class="callout__title" id="cors-title">本地服务需要允许扩展来源</h3>
+            <p class="callout__body">扩展页面的来源是 <code class="mono">chrome-extension://&lt;扩展 ID&gt;</code>。即使扩展拥有
+              <code class="mono">host_permissions</code>，Ollama 等服务仍会校验请求的 <code class="mono">Origin</code> 头并拒绝未知来源。
+              按下面使用的运行时设置后，<strong>必须重启服务</strong>才会生效。</p>
+
+            <div class="cmd-block">
+              <p class="cmd-block__label mono">OLLAMA · Windows（PowerShell / CMD）</p>
+              <div class="cmd">
+                <code class="cmd__code mono" id="cmd-ollama-win">setx OLLAMA_ORIGINS "chrome-extension://*"</code>
+                <button type="button" class="cmd__copy mono" data-copy-target="cmd-ollama-win">复制</button>
+              </div>
+              <p class="cmd-block__note">设置后退出 Ollama 托盘图标并重新启动；可用 <code class="mono">echo %OLLAMA_ORIGINS%</code> 验证（新开的终端窗口）。</p>
+            </div>
+
+            <div class="cmd-block">
+              <p class="cmd-block__label mono">OLLAMA · macOS / Linux</p>
+              <div class="cmd">
+                <code class="cmd__code mono" id="cmd-ollama-unix">export OLLAMA_ORIGINS="chrome-extension://*"</code>
+                <button type="button" class="cmd__copy mono" data-copy-target="cmd-ollama-unix">复制</button>
+              </div>
+              <p class="cmd-block__note">写入 <code class="mono">~/.zshrc</code> 或 <code class="mono">~/.bashrc</code> 后重启终端与
+                <code class="mono">ollama serve</code>；若通过 launchd / systemd 启动，请把变量加入对应服务配置。</p>
+            </div>
+
+            <div class="cmd-block">
+              <p class="cmd-block__label mono">VLLM · OPENAI 兼容服务</p>
+              <div class="cmd">
+                <code class="cmd__code mono" id="cmd-vllm">vllm serve &lt;model&gt; --allowed-origins "*"</code>
+                <button type="button" class="cmd__copy mono" data-copy-target="cmd-vllm">复制</button>
+              </div>
+              <p class="cmd-block__note">使用支持 <code class="mono">--allowed-origins</code> 的 vLLM 版本；否则可在 Nginx / Caddy 反向代理层补上
+                <code class="mono">Access-Control-Allow-Origin</code>。</p>
+            </div>
+
+            <div class="cmd-block">
+              <p class="cmd-block__label mono">LLAMA.CPP · LLAMA-SERVER</p>
+              <div class="cmd">
+                <code class="cmd__code mono" id="cmd-llamacpp">llama-server -m &lt;model.gguf&gt; --cors</code>
+                <button type="button" class="cmd__copy mono" data-copy-target="cmd-llamacpp">复制</button>
+              </div>
+              <p class="cmd-block__note">旧版可执行文件名为 <code class="mono">server</code>；可用 <code class="mono">--host 127.0.0.1 --port 8080</code>
+                指定监听地址，然后在 Base URL 中填 <code class="mono">http://127.0.0.1:8080</code>。</p>
+            </div>
+          </aside>
+
+          <div class="testbox">
+            <div class="testbox__head">
+              <div>
+                <p class="testbox__kicker mono">CONNECTION TEST</p>
+                <p class="testbox__desc">先探测 Ollama 的 <span class="mono">/api/tags</span>，再尝试 OpenAI 兼容的
+                  <span class="mono">/v1/models</span>；成功后自动填充模型下拉（选中项需保存后生效）。</p>
+              </div>
+              <button type="button" class="btn btn--primary btn--small" id="local-test" data-test-btn="local">测试连接</button>
+            </div>
+            <div class="conn" id="local-result" data-result="local" role="status" aria-live="polite" hidden></div>
+          </div>
+        </section>
+
+        <!-- ============================= 04 SUMMARY ============================= -->
+        <section class="sec" id="summary" aria-labelledby="summary-title" style="--i:3">
+          <header class="sec__head">
+            <p class="sec__kicker mono">
+              <span class="sec__num">04</span><span class="sec__kicker-txt">SUMMARY / 摘要</span><span class="sec__line" aria-hidden="true"></span>
+            </p>
+            <h2 class="sec__title" id="summary-title">摘要偏好</h2>
+            <p class="sec__lede">面板顶部仍可临时切换长度；这里的设置是每次打开面板时的默认值。</p>
+          </header>
+
+          <div class="fields">
+            <div class="field">
+              <span class="field__label" id="summary-length-label">摘要长度<span class="field__en mono">LENGTH</span></span>
+              <div class="field__control">
+                <div class="segmented" role="radiogroup" aria-labelledby="summary-length-label" aria-describedby="summary-length-hint">
+                  <label class="segment">
+                    <input class="sr-only" type="radio" name="summary.length" value="brief" data-path="summary.length">
+                    <span class="segment__text">简短</span><span class="segment__hint mono">BRIEF</span>
+                  </label>
+                  <label class="segment">
+                    <input class="sr-only" type="radio" name="summary.length" value="standard" data-path="summary.length">
+                    <span class="segment__text">标准</span><span class="segment__hint mono">STANDARD</span>
+                  </label>
+                  <label class="segment">
+                    <input class="sr-only" type="radio" name="summary.length" value="detailed" data-path="summary.length">
+                    <span class="segment__text">详细</span><span class="segment__hint mono">DETAILED</span>
+                  </label>
+                </div>
+                <p class="field__hint" id="summary-length-hint">简短：3–5 条核心要点；标准：平衡信息量与长度；详细：保留论证过程与关键数据。</p>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field__label" id="summary-language-label">输出语言<span class="field__en mono">LANGUAGE</span></span>
+              <div class="field__control">
+                <div class="segmented" role="radiogroup" aria-labelledby="summary-language-label" aria-describedby="summary-language-hint">
+                  <label class="segment">
+                    <input class="sr-only" type="radio" name="summary.language" value="auto" data-path="summary.language">
+                    <span class="segment__text">自动</span><span class="segment__hint mono">AUTO</span>
+                  </label>
+                  <label class="segment">
+                    <input class="sr-only" type="radio" name="summary.language" value="zh" data-path="summary.language">
+                    <span class="segment__text">中文</span><span class="segment__hint mono">ZH</span>
+                  </label>
+                  <label class="segment">
+                    <input class="sr-only" type="radio" name="summary.language" value="en" data-path="summary.language">
+                    <span class="segment__text">English</span><span class="segment__hint mono">EN</span>
+                  </label>
+                </div>
+                <p class="field__hint" id="summary-language-hint"><strong>中文是默认值</strong>：即使网页是英文，摘要也用中文表达。
+                  「自动」则跟随网页语言（英文页输出英文）。对话回答始终跟随你的提问语言。</p>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field__label" id="summary-format-label">排版格式<span class="field__en mono">FORMAT</span></span>
+              <div class="field__control">
+                <div class="segmented" role="radiogroup" aria-labelledby="summary-format-label" aria-describedby="summary-format-hint">
+                  <label class="segment">
+                    <input class="sr-only" type="radio" name="summary.format" value="bullets" data-path="summary.format">
+                    <span class="segment__text">要点式</span><span class="segment__hint mono">BULLETS</span>
+                  </label>
+                  <label class="segment">
+                    <input class="sr-only" type="radio" name="summary.format" value="prose" data-path="summary.format">
+                    <span class="segment__text">段落式</span><span class="segment__hint mono">PROSE</span>
+                  </label>
+                </div>
+                <p class="field__hint" id="summary-format-hint">要点式便于扫读；段落式更连贯，适合阅读笔记或转述。</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================= 05 CHAT ============================= -->
+        <section class="sec" id="chat" aria-labelledby="chat-title" style="--i:4">
+          <header class="sec__head">
+            <p class="sec__kicker mono">
+              <span class="sec__num">05</span><span class="sec__kicker-txt">CONVERSATION / 对话</span><span class="sec__line" aria-hidden="true"></span>
+            </p>
+            <h2 class="sec__title" id="chat-title">对话偏好</h2>
+            <p class="sec__lede">控制每次提问携带多少页面内容，以及生成过程如何去呈现。</p>
+          </header>
+
+          <div class="fields">
+            <div class="field">
+              <label class="field__label" for="chat-max-context">上下文上限<span class="field__en mono">MAX CONTEXT</span></label>
+              <div class="field__control">
+                <input class="input input--mono input--num" id="chat-max-context" type="number" inputmode="numeric"
+                       min="4000" max="100000" step="1000" value="24000"
+                       data-path="chat.maxContextChars" aria-describedby="chat-max-context-hint">
+                <p class="field__hint" id="chat-max-context-hint">单次请求携带的页面正文字符上限（4000–100000，默认 24000）。越大越完整，也越慢、越贵。</p>
+                <p class="field__error" id="err-chat-maxContextChars" role="alert" hidden></p>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field__label" id="chat-include-label">附带页面上下文<span class="field__en mono">PAGE CONTEXT</span></span>
+              <div class="field__control">
+                <label class="switch">
+                  <input type="checkbox" id="chat-include" role="switch" data-path="chat.includePageContext"
+                         aria-labelledby="chat-include-label" aria-describedby="chat-include-hint" checked>
+                  <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+                  <span class="switch__text">对话时默认附带当前页正文</span>
+                </label>
+                <p class="field__hint" id="chat-include-hint">关闭后模型只看得到你的问题，适合与页面无关的闲聊或节省 token。</p>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field__label" id="streaming-label">流式输出<span class="field__en mono">STREAMING</span></span>
+              <div class="field__control">
+                <label class="switch">
+                  <input type="checkbox" id="streaming" role="switch" data-path="streaming"
+                         aria-labelledby="streaming-label" aria-describedby="streaming-hint" checked>
+                  <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+                  <span class="switch__text">逐字显示生成过程</span>
+                </label>
+                <p class="field__hint" id="streaming-hint">关闭后等待完整结果再一次性显示。网络较慢时体验更稳定。</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================= 06 UI ============================= -->
+        <section class="sec" id="ui" aria-labelledby="ui-title" style="--i:5">
+          <header class="sec__head">
+            <p class="sec__kicker mono">
+              <span class="sec__num">06</span><span class="sec__kicker-txt">INTERFACE / 界面</span><span class="sec__line" aria-hidden="true"></span>
+            </p>
+            <h2 class="sec__title" id="ui-title">界面</h2>
+            <p class="sec__lede">面板出现的位置、配色与底部悬浮高度。改动会立即预览在本页。</p>
+          </header>
+
+          <div class="fields">
+            <div class="field">
+              <span class="field__label" id="ui-mode-label">面板形态<span class="field__en mono">PANEL MODE</span></span>
+              <div class="field__control">
+                <div class="modecards" role="radiogroup" aria-labelledby="ui-mode-label" aria-describedby="ui-mode-hint">
+                  <label class="modecard">
+                    <input class="sr-only" type="radio" name="ui.mode" value="side" data-path="ui.mode">
+                    <svg class="sketch" viewBox="0 0 64 44" aria-hidden="true" focusable="false">
+                      <rect class="sketch__frame" x="1.5" y="3.5" width="61" height="37" rx="2.5"/>
+                      <rect class="sketch__panel" x="42" y="4.5" width="20" height="35"/>
+                    </svg>
+                    <span class="modecard__body">
+                      <span class="modecard__name">侧边栏面板</span>
+                      <span class="modecard__hint">停靠在 Chrome 侧边栏，适合边读边问。</span>
+                    </span>
+                  </label>
+                  <label class="modecard">
+                    <input class="sr-only" type="radio" name="ui.mode" value="bottom" data-path="ui.mode">
+                    <svg class="sketch" viewBox="0 0 64 44" aria-hidden="true" focusable="false">
+                      <rect class="sketch__frame" x="1.5" y="3.5" width="61" height="37" rx="2.5"/>
+                      <rect class="sketch__panel" x="2.5" y="27.5" width="59" height="12"/>
+                    </svg>
+                    <span class="modecard__body">
+                      <span class="modecard__name">底部悬浮</span>
+                      <span class="modecard__hint">从页面底部滑出，不占侧栏，可拖拽调整高度。</span>
+                    </span>
+                  </label>
+                </div>
+                <p class="field__hint" id="ui-mode-hint">无论哪种形态，都可以用 <kbd class="kbd">Alt</kbd>+<kbd class="kbd">Shift</kbd>+<kbd class="kbd">S</kbd> 唤醒面板。</p>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field__label" id="ui-theme-label">主题<span class="field__en mono">APPEARANCE</span></span>
+              <div class="field__control">
+                <div class="segmented segmented--theme" role="radiogroup" aria-labelledby="ui-theme-label" aria-describedby="ui-theme-hint">
+                  <label class="segment segment--theme">
+                    <input class="sr-only" type="radio" name="ui.theme" value="auto" data-path="ui.theme">
+                    <span class="swatch swatch--auto" aria-hidden="true"></span>
+                    <span class="segment__text">跟随系统</span><span class="segment__hint mono">AUTO</span>
+                  </label>
+                  <label class="segment segment--theme">
+                    <input class="sr-only" type="radio" name="ui.theme" value="light" data-path="ui.theme">
+                    <span class="swatch swatch--light" aria-hidden="true"></span>
+                    <span class="segment__text">浅色</span><span class="segment__hint mono">LIGHT</span>
+                  </label>
+                  <label class="segment segment--theme">
+                    <input class="sr-only" type="radio" name="ui.theme" value="dark" data-path="ui.theme">
+                    <span class="swatch swatch--dark" aria-hidden="true"></span>
+                    <span class="segment__text">深色</span><span class="segment__hint mono">DARK</span>
+                  </label>
+                </div>
+                <p class="field__hint" id="ui-theme-hint">「跟随系统」读取 <code class="mono">prefers-color-scheme</code>；面板与本页使用同一套主题。</p>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field__label" id="ui-font-label">正文字体<span class="field__en mono">TYPE FAMILY</span></span>
+              <div class="field__control">
+                <div class="segmented" role="radiogroup" aria-labelledby="ui-font-label" aria-describedby="ui-font-hint">
+                  <label class="segment">
+                    <input class="sr-only" type="radio" name="ui.fontFamily" value="wenkai" data-path="ui.fontFamily">
+                    <span class="segment__text">霞鹜文楷</span><span class="segment__hint mono">WENKAI</span>
+                  </label>
+                  <label class="segment">
+                    <input class="sr-only" type="radio" name="ui.fontFamily" value="ink" data-path="ui.fontFamily">
+                    <span class="segment__text">墨纸衬线</span><span class="segment__hint mono">SERIF</span>
+                  </label>
+                  <label class="segment">
+                    <input class="sr-only" type="radio" name="ui.fontFamily" value="system" data-path="ui.fontFamily">
+                    <span class="segment__text">系统无衬线</span><span class="segment__hint mono">SYSTEM</span>
+                  </label>
+                </div>
+                <p class="field__hint" id="ui-font-hint">优先使用本机安装的 <strong>霞鹜文楷屏幕版</strong>（LXGW WenKai Screen）；未安装时回退到 <strong>系统雅黑</strong>（Microsoft YaHei），小字号下更清晰易读。扩展不内置字体文件。</p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="reading-size">正文字号<span class="field__en mono">TYPE SIZE</span></label>
+              <div class="field__control">
+                <div class="range-row">
+                  <input type="range" class="range" id="reading-size" min="14" max="24" step="1"
+                         value="17" data-path="ui.readingSize" aria-describedby="reading-size-hint">
+                  <output class="range__out mono" id="reading-size-out" for="reading-size">17px</output>
+                </div>
+                <p class="field__hint" id="reading-size-hint">摘要与回答的正文大小（14–24px），默认 17px；小标题按比例缩放。</p>
+                <p class="type-preview" id="type-preview" aria-hidden="true">文章正文示例：一篇好的摘要，应当让人在三行内决定要不要读下去。</p>
+              </div>
+            </div>
+
+            <div class="field" id="dock-height-field">
+              <label class="field__label" for="dock-height">悬浮高度<span class="field__en mono">DOCK HEIGHT</span></label>
+              <div class="field__control">
+                <div class="range-row">
+                  <input type="range" class="range" id="dock-height" min="25" max="85" step="1"
+                         value="42" data-path="ui.dockHeight" aria-describedby="dock-height-hint">
+                  <output class="range__out mono" id="dock-height-out" for="dock-height">42%</output>
+                </div>
+                <p class="field__hint" id="dock-height-hint">底部悬浮面板占视口高度的百分比（25–85）。拖到 42% 左右最接近侧边栏比例。</p>
+                <p class="field__note" id="dock-height-disabled" hidden>当前为「侧边栏面板」形态，此设置会在切换到「底部悬浮」后生效。</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </form>
+
+      <!-- ============================= 07 ABOUT / RESET ============================= -->
+      <section class="sec" id="about" aria-labelledby="about-title" style="--i:6">
+        <header class="sec__head">
+          <p class="sec__kicker mono">
+            <span class="sec__num">07</span><span class="sec__kicker-txt">COLOPHON / 使用与重置</span><span class="sec__line" aria-hidden="true"></span>
+          </p>
+          <h2 class="sec__title" id="about-title">开始使用</h2>
+          <p class="sec__lede">设置保存后立即生效。下面三步可以完整验证一次端到端流程。</p>
+        </header>
+
+        <ol class="steps">
+          <li>
+            <span class="step__n mono">1</span>
+            打开 <code class="mono">chrome://extensions</code>，开启右上角「开发者模式」，选择「加载已解压的扩展程序」并指向本项目目录。
+          </li>
+          <li>
+            <span class="step__n mono">2</span>
+            打开任意文章页面测试。仓库自带示例文章：先在项目目录运行 <code class="mono">npm run fixture</code>，
+            再打开 <code class="mono">http://127.0.0.1:8765/article.html</code>。按
+            <kbd class="kbd">Alt</kbd>+<kbd class="kbd">Shift</kbd>+<kbd class="kbd">S</kbd> 打开侧边栏，或使用页面右下角的悬浮入口。
+            <button type="button" class="btn btn--small btn--ghost inline-btn" id="open-fixture">打开示例页 ↗</button>
+          </li>
+          <li>
+            <span class="step__n mono">3</span>
+            回到本页，为所选后端填写配置并点击「测试连接」。摘要与对话使用同一个后端，可随时在 01 区切换。
+          </li>
+        </ol>
+
+        <div class="danger">
+          <div class="danger__copy">
+            <p class="field__label">恢复默认<span class="field__en mono">RESET ALL</span></p>
+            <p class="field__hint">清空 API Key、Base URL、模型与全部偏好，恢复出厂值。此操作无法撤销。</p>
+          </div>
+          <button type="button" class="btn btn--ghost btn--danger" id="reset-open"
+                  aria-expanded="false" aria-controls="reset-confirm">恢复默认设置</button>
+        </div>
+
+        <div class="confirm" id="reset-confirm" role="alertdialog"
+             aria-labelledby="reset-confirm-title" aria-describedby="reset-confirm-desc" hidden>
+          <p class="confirm__title" id="reset-confirm-title">确认恢复默认设置？</p>
+          <p class="confirm__desc" id="reset-confirm-desc">API Key、Base URL、模型、摘要与对话偏好都会被清除；主题会回到「跟随系统」。</p>
+          <div class="confirm__actions">
+            <button type="button" class="btn btn--ghost" id="reset-cancel">取消</button>
+            <button type="button" class="btn btn--danger-solid" id="reset-confirm-btn">确认恢复</button>
+          </div>
+        </div>
+
+        <footer class="colophon">
+          <p class="mono">SUMMARIZE IT · v<span class="js-version">1.0.0</span> · INK &amp; PAPER EDITION</p>
+          <p>零依赖 · 零构建 · 纯原生 ES module</p>
+          <p class="mono">SAVED IN chrome.storage.local — NOTHING ELSE LEAVES THIS MACHINE</p>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <div class="savebar" id="savebar" role="region" aria-label="保存设置" inert>
+    <div class="savebar__inner">
+      <p class="savebar__status" aria-live="polite">
+        <span class="savebar__dot" aria-hidden="true"></span>
+        <span class="savebar__text" id="savebar-text">有未保存的更改</span>
+      </p>
+      <div class="savebar__actions">
+        <button type="button" class="btn btn--ghost" id="discard-btn">撤销更改</button>
+        <button type="button" class="btn btn--primary" id="save-btn">
+          <span id="save-btn-label">保存设置</span>
+          <span class="savebar__hint mono"><kbd class="kbd">Ctrl</kbd><span aria-hidden="true">/</span><kbd class="kbd">⌘</kbd><kbd class="kbd">S</kbd></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <noscript>
+    <p class="noscript">Summarize It 的设置页需要启用 JavaScript。</p>
+  </noscript>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>
